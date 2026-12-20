@@ -1259,21 +1259,21 @@ PACK(struct RadioData {
 
   NOBACKUP(int16_t backlightSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx));
 
-  NOBACKUP(int16_t radioGFDisabled:1);
-  NOBACKUP(int16_t radioTrainerDisabled:1);
-  NOBACKUP(int16_t modelHeliDisabled:1);
-  NOBACKUP(int16_t modelFMDisabled:1);
-  NOBACKUP(int16_t modelCurvesDisabled:1);
-  NOBACKUP(int16_t modelGVDisabled:1);
+  NOBACKUP(uint16_t radioGFDisabled:1);
+  NOBACKUP(uint16_t radioTrainerDisabled:1);
+  NOBACKUP(uint16_t modelHeliDisabled:1);
+  NOBACKUP(uint16_t modelFMDisabled:1);
+  NOBACKUP(uint16_t modelCurvesDisabled:1);
+  NOBACKUP(uint16_t modelGVDisabled:1);
 
   NOBACKUP(int16_t volumeSrc:10 CUST(r_mixSrcRawEx,w_mixSrcRawEx));
 
-  NOBACKUP(int16_t modelLSDisabled:1);
-  NOBACKUP(int16_t modelSFDisabled:1);
-  NOBACKUP(int16_t modelCustomScriptsDisabled:1);
-  NOBACKUP(int16_t modelTelemetryDisabled:1);
-  NOBACKUP(int16_t disableTrainerPoweroffAlarm:1);
-  NOBACKUP(int16_t disablePwrOnOffHaptic:1);
+  NOBACKUP(uint16_t modelLSDisabled:1);
+  NOBACKUP(uint16_t modelSFDisabled:1);
+  NOBACKUP(uint16_t modelCustomScriptsDisabled:1);
+  NOBACKUP(uint16_t modelTelemetryDisabled:1);
+  NOBACKUP(uint16_t disableTrainerPoweroffAlarm:1);
+  NOBACKUP(uint16_t disablePwrOnOffHaptic:1);
 
   NOBACKUP(uint8_t modelQuickSelect:1);
   NOBACKUP(uint8_t oneLogPerDay:1);
@@ -1299,9 +1299,21 @@ PACK(struct RadioData {
 #endif
 #elif LCD_W == 128
   uint8_t invertLCD:1;          // Invert B&W LCD display
+#if defined(USB_CHARGE_CONTROL)
+  // 0 = charge while USB active (default), 1 = hold the charger off
+  NOBACKUP(uint8_t usbChargeDisabled:1);
+  NOBACKUP(uint8_t spare:3 SKIP);
+#else
+  NOBACKUP(uint8_t spare:4 SKIP);
+#endif
+#else
+#if defined(USB_CHARGE_CONTROL)
+  // 0 = charge while USB active (default), 1 = hold the charger off
+  NOBACKUP(uint8_t usbChargeDisabled:1);
   NOBACKUP(uint8_t spare:4 SKIP);
 #else
   NOBACKUP(uint8_t spare:5 SKIP);
+#endif
 #endif
 
   NOBACKUP(uint8_t pwrOffIfInactive);

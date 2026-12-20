@@ -342,7 +342,7 @@ void LvglScrollableParams::clearScrollableRefs(lua_State *L)
 
 //-----------------------------------------------------------------------------
 
-LvglWidgetObjectBase *LvglWidgetObjectBase::checkLvgl(lua_State *L, int index, bool required)
+LvglWidgetObjectBase* LvglWidgetObjectBase::checkLvgl(lua_State *L, int index, bool required)
 {
   LvglWidgetObjectBase **p;
 
@@ -368,6 +368,11 @@ LvglWidgetObjectBase::LvglWidgetObjectBase(const char* meta) :
     metatable(meta),
     lvglManager(luaScriptManager)
 {
+}
+
+bool LvglWidgetObjectBase::canCall(LvglFuncRef funcRef)
+{
+  return !lvglManager->isDisabled() && funcRef.isFunc();
 }
 
 int LvglWidgetObjectBase::getRef(lua_State *L, bool saveRef)
@@ -406,7 +411,7 @@ void LvglWidgetObjectBase::getParams(lua_State *L, int index)
 
 void LvglWidgetObjectBase::pcallSimpleFunc(lua_State *L, LvglFuncRef funcRef)
 {
-  if (funcRef.isFunc()) {
+  if (canCall(funcRef)) {
     auto save = luaScriptManager;
     luaScriptManager = lvglManager;
     PROTECT_LUA()
@@ -426,7 +431,7 @@ bool LvglWidgetObjectBase::pcallUpdateBool(lua_State *L, LvglFuncRef getFuncRef,
                                            std::function<void(bool)> update)
 {
   bool res = true;
-  if (getFuncRef.isFunc()) {
+  if (canCall(getFuncRef)) {
     auto save = luaScriptManager;
     luaScriptManager = lvglManager;
     int t = lua_gettop(L);
@@ -440,10 +445,13 @@ bool LvglWidgetObjectBase::pcallUpdateBool(lua_State *L, LvglFuncRef getFuncRef,
           val = luaL_optinteger(L, -1, 0) != 0;
         update(val);
       } else {
+        // Report now, while the error is still on top of the stack
+        lvglManager->luaShowError();
         res = false;
       }
     } else {
       lvglManager->luaShowError();
+      res = false;
     }
     UNPROTECT_LUA();
     lua_settop(L, t);
@@ -456,7 +464,7 @@ bool LvglWidgetObjectBase::pcallUpdate1Int(lua_State *L, LvglFuncRef getFuncRef,
                                            std::function<void(int)> update)
 {
   bool res = true;
-  if (getFuncRef.isFunc()) {
+  if (canCall(getFuncRef)) {
     auto save = luaScriptManager;
     luaScriptManager = lvglManager;
     int t = lua_gettop(L);
@@ -466,10 +474,13 @@ bool LvglWidgetObjectBase::pcallUpdate1Int(lua_State *L, LvglFuncRef getFuncRef,
         int val = luaL_checkunsigned(L, -1);
         update(val);
       } else {
+        // Report now, while the error is still on top of the stack
+        lvglManager->luaShowError();
         res = false;
       }
     } else {
       lvglManager->luaShowError();
+      res = false;
     }
     UNPROTECT_LUA();
     lua_settop(L, t);
@@ -482,7 +493,7 @@ bool LvglWidgetObjectBase::pcallUpdate2Int(lua_State *L, LvglFuncRef getFuncRef,
                                            std::function<void(int, int)> update)
 {
   bool res = true;
-  if (getFuncRef.isFunc()) {
+  if (canCall(getFuncRef)) {
     auto save = luaScriptManager;
     luaScriptManager = lvglManager;
     int t = lua_gettop(L);
@@ -493,10 +504,13 @@ bool LvglWidgetObjectBase::pcallUpdate2Int(lua_State *L, LvglFuncRef getFuncRef,
         int v2 = luaL_checkunsigned(L, -1);
         update(v1, v2);
       } else {
+        // Report now, while the error is still on top of the stack
+        lvglManager->luaShowError();
         res = false;
       }
     } else {
       lvglManager->luaShowError();
+      res = false;
     }
     UNPROTECT_LUA();
     lua_settop(L, t);
@@ -509,7 +523,7 @@ bool LvglWidgetObjectBase::pcallUpdateStringVal(lua_State *L, LvglFuncRef getFun
                                            std::function<void(const char*)> update)
 {
   bool res = true;
-  if (getFuncRef.isFunc()) {
+  if (canCall(getFuncRef)) {
     auto save = luaScriptManager;
     luaScriptManager = lvglManager;
     int t = lua_gettop(L);
@@ -519,10 +533,13 @@ bool LvglWidgetObjectBase::pcallUpdateStringVal(lua_State *L, LvglFuncRef getFun
         const char* val = luaL_checkstring(L, -1);
         update(val);
       } else {
+        // Report now, while the error is still on top of the stack
+        lvglManager->luaShowError();
         res = false;
       }
     } else {
       lvglManager->luaShowError();
+      res = false;
     }
     UNPROTECT_LUA();
     lua_settop(L, t);
@@ -534,7 +551,7 @@ bool LvglWidgetObjectBase::pcallUpdateStringVal(lua_State *L, LvglFuncRef getFun
 int LvglWidgetObjectBase::pcallGetIntVal(lua_State *L, LvglFuncRef getFuncRef)
 {
   int val = 0;
-  if (getFuncRef.isFunc()) {
+  if (canCall(getFuncRef)) {
     auto save = luaScriptManager;
     luaScriptManager = lvglManager;
     int t = lua_gettop(L);
@@ -561,7 +578,7 @@ int LvglWidgetObjectBase::pcallGetIntVal(lua_State *L, LvglFuncRef getFuncRef)
 int LvglWidgetObjectBase::pcallGetOptIntVal(lua_State *L, LvglFuncRef getFuncRef, int defVal)
 {
   int val = defVal;
-  if (getFuncRef.isFunc()) {
+  if (canCall(getFuncRef)) {
     auto save = luaScriptManager;
     luaScriptManager = lvglManager;
     int t = lua_gettop(L);
@@ -587,7 +604,7 @@ int LvglWidgetObjectBase::pcallGetOptIntVal(lua_State *L, LvglFuncRef getFuncRef
 
 void LvglWidgetObjectBase::pcallSetIntVal(lua_State *L, LvglFuncRef setFuncRef, int val)
 {
-  if (setFuncRef.isFunc()) {
+  if (canCall(setFuncRef)) {
     auto save = luaScriptManager;
     luaScriptManager = lvglManager;
     int t = lua_gettop(L);
@@ -608,7 +625,7 @@ void LvglWidgetObjectBase::pcallSetIntVal(lua_State *L, LvglFuncRef setFuncRef, 
 const char* LvglWidgetObjectBase::pcallGetStringVal(lua_State *L, LvglFuncRef getFuncRef)
 {
   const char* val = "";
-  if (getFuncRef.isFunc()) {
+  if (canCall(getFuncRef)) {
     auto save = luaScriptManager;
     luaScriptManager = lvglManager;
     int t = lua_gettop(L);
@@ -631,7 +648,7 @@ const char* LvglWidgetObjectBase::pcallGetStringVal(lua_State *L, LvglFuncRef ge
 
 void LvglWidgetObjectBase::pcallSetStringVal(lua_State *L, LvglFuncRef setFuncRef, const char* val)
 {
-  if (setFuncRef.isFunc()) {
+  if (canCall(setFuncRef)) {
     auto save = luaScriptManager;
     luaScriptManager = lvglManager;
     int t = lua_gettop(L);
@@ -687,6 +704,9 @@ void LvglWidgetObjectBase::clear()
 
 bool LvglWidgetObjectBase::callRefs(lua_State *L)
 {
+  if (lvglManager->isDisabled())
+    return false;
+
   if (clearRequest) {
     clearRequest = false;
     clearChildRefs(L);
@@ -778,6 +798,11 @@ void LvglWidgetObjectBase::update(lua_State *L)
 {
   getParams(L, 2);
   refresh();
+}
+
+lv_group_t* LvglWidgetObjectBase::getLvglGroup()
+{
+  return lvglManager->getLvglGroup();
 }
 
 //-----------------------------------------------------------------------------
@@ -1066,7 +1091,7 @@ bool LvglWidgetLine::callRefs(lua_State *L)
 
   if (isVisible()) {
     int t = lua_gettop(L);
-    if (getPointsFunction.isFunc()) {
+    if (canCall(getPointsFunction)) {
       if (getPointsFunction.pcallFunc(L, 1)) {
         bool firstPts = (pts == nullptr);
         uint32_t h = getPts(L);
@@ -1216,7 +1241,7 @@ bool LvglWidgetTriangle::callRefs(lua_State *L)
 
   if (isVisible()) {
     int t = lua_gettop(L);
-    if (getPointsFunction.isFunc()) {
+    if (canCall(getPointsFunction)) {
       if (getPointsFunction.pcallFunc(L, 1)) {
         luaL_checktype(L, -1, LUA_TTABLE);
         getPt(L, 0);
@@ -1642,9 +1667,12 @@ void LvglWidgetBox::build(lua_State *L)
   window =
       new Window(lvglManager->getCurrentParent(), {x, y, w, h}, lv_obj_create);
   window->setWindowFlag(NO_FORCED_SCROLL);
-  window->setScrollHandler([=](coord_t x, coord_t y) { scrolledFunction.pcallFuncWith2Int(L, 0, x, y); });
+  window->setScrollHandler([=](coord_t x, coord_t y) {
+    if (canCall(scrolledFunction))
+      scrolledFunction.pcallFuncWith2Int(L, 0, x, y);
+  });
   lv_obj_add_flag(window->getLvObj(), LV_OBJ_FLAG_EVENT_BUBBLE);
-  if (luaScriptManager->isWidget() && !luaScriptManager->isFullscreen()) {
+  if (luaScriptManager->isWidget() && !luaScriptManager->isFullscreenOrAppMode()) {
     window->setWindowFlag(NO_CLICK);
   } else {
     lv_obj_set_scroll_dir(window->getLvObj(), scrollDir);
@@ -2035,7 +2063,7 @@ bool LvglWidgetImage::callRefs(lua_State *L)
 
   if (isVisible()) {
     int t = lua_gettop(L);
-    if (filename.function.isFunc()) {
+    if (canCall(filename.function)) {
       if (filename.function.pcallFunc(L, 1)) {
         const char *s = luaL_checkstring(L, -1);
         if (filename.changedText(s)) {
@@ -2298,8 +2326,12 @@ void LvglWidgetTextEdit::parseParam(lua_State *L, const char *key)
     maxLen = luaL_checkinteger(L, -1);
     if (maxLen > MAX_TEXT_EDIT_LEN) maxLen = MAX_TEXT_EDIT_LEN;
     if (maxLen <= 0) maxLen = DEFAULT_TEXT_EDIT_LEN;
+  } else if (!strcmp(key, "placeholder")) {
+    placeholder = luaL_checkstring(L, -1);
   } else if (!strcmp(key, "set")) {
     setFunction.parse(L);
+  } else if (!strcmp(key, "enter")) {
+    enterFunction.parse(L);
   } else {
     LvglWidgetObject::parseParam(L, key);
   }
@@ -2328,33 +2360,53 @@ void LvglWidgetTextEdit::clearRefs(lua_State *L)
 
   txt.clearRef(L);
   setFunction.clear(L);
+  enterFunction.clear(L);
   LvglWidgetObject::clearRefs(L);
+}
+
+void LvglWidgetTextEdit::callWithValue(lua_State *L, LvglFuncRef& func)
+{
+  if (!canCall(func)) return;
+
+  int t = lua_gettop(L);
+  PROTECT_LUA()
+  {
+    std::string s(value, maxLen); // Ensure string is terminated
+    if (!func.pcallFuncWithString(L, 0, s.c_str())) {
+      lvglManager->luaShowError();
+    }
+  }
+  else
+  {
+    lvglManager->luaShowError();
+  }
+  UNPROTECT_LUA();
+  lua_settop(L, t);
 }
 
 void LvglWidgetTextEdit::build(lua_State *L)
 {
   strAppend(value, txt.chars(), MAX_TEXT_EDIT_LEN);
   if (h == LV_SIZE_CONTENT) h = 0;
-  window = new TextEdit(lvglManager->getCurrentParent(), {x, y, w, h}, value,
-                        maxLen, [=]() {
-                          if (setFunction.isFunc()) {
-                            int t = lua_gettop(L);
-                            PROTECT_LUA()
-                            {
-                              std::string s(value, maxLen); // Ensure string is terminated
-                              txt.changedText(s.c_str());
-                              if (!setFunction.pcallFuncWithString(L, 0, s.c_str())) {
-                                lvglManager->luaShowError();
-                              }
-                            }
-                            else
-                            {
-                              lvglManager->luaShowError();
-                            }
-                            UNPROTECT_LUA();
-                            lua_settop(L, t);
-                          }
-                        });
+  auto edit = new TextEdit(lvglManager->getCurrentParent(), {x, y, w, h},
+                           value, maxLen,
+                           [=]() {
+                             if (canCall(setFunction)) {
+                               std::string s(value, maxLen);
+                               txt.changedText(s.c_str());
+                               callWithValue(L, setFunction);
+                             }
+                           });
+  edit->setPlaceholder(placeholder.c_str());
+  // "Enter" key: called after the value is committed (and after "set")
+  edit->setEnterHandler([=]() { callWithValue(L, enterFunction); });
+  window = edit;
+}
+
+void LvglWidgetTextEdit::refresh()
+{
+  ((TextEdit*)window)->setPlaceholder(placeholder.c_str());
+  LvglWidgetObject::refresh();
 }
 
 //-----------------------------------------------------------------------------
@@ -2393,21 +2445,23 @@ void LvglWidgetNumberEdit::build(lua_State *L)
   if (dispFunction.isFunc()) {
     ((NumberEdit *)window)->setDisplayHandler([=](int val) {
       const char *s = "???";
-      int t = lua_gettop(L);
-      PROTECT_LUA()
-      {
-        if (dispFunction.pcallFuncWithInt(L, 1, val)) {
-          s = luaL_checkstring(L, -1);
-        } else {
+      if (canCall(dispFunction)) {
+        int t = lua_gettop(L);
+        PROTECT_LUA()
+        {
+          if (dispFunction.pcallFuncWithInt(L, 1, val)) {
+            s = luaL_checkstring(L, -1);
+          } else {
+            lvglManager->luaShowError();
+          }
+        }
+        else
+        {
           lvglManager->luaShowError();
         }
+        UNPROTECT_LUA();
+        lua_settop(L, t);
       }
-      else
-      {
-        lvglManager->luaShowError();
-      }
-      UNPROTECT_LUA();
-      lua_settop(L, t);
       return s;
     });
   }
@@ -2482,8 +2536,7 @@ class WidgetPage : public NavWindow, public LuaEventHandler
              lv_dir_t scrollDir, bool showScrollBar,
              bool showBackBtn, bool showPrevBtn, bool showNextBtn) :
       NavWindow(parent, {0, 0, LCD_W, LCD_H}),
-      backAction(std::move(backAction)), menuAction(menuAction),
-      prevAction(std::move(prevAction)), nextAction(std::move(nextAction)),
+      backAction(std::move(backAction)),
       prevActive(std::move(prevActive)), nextActive(std::move(nextActive)),
       showPrev(showPrevBtn), showNext(showNextBtn)
   {
@@ -2500,7 +2553,7 @@ class WidgetPage : public NavWindow, public LuaEventHandler
 #if defined(HARDWARE_TOUCH)
     if (showBackBtn) {
       new HeaderBackIcon(header);
-      header->addCustomButton(0, 0, this->menuAction);
+      header->addCustomButton(0, 0, menuAction);
       header->addCustomButton(LCD_W - EdgeTxStyles::MENU_HEADER_HEIGHT, 0, this->backAction);
     } else {
       header->addCustomButton(0, 0, this->backAction);
@@ -2517,11 +2570,6 @@ class WidgetPage : public NavWindow, public LuaEventHandler
     if (showScrollBar)
       etx_scrollbar(body->getLvObj());
 
-    delayLoad();
-  }
-
-  void delayedInit() override
-  {
 #if defined(HARDWARE_TOUCH)
     if (showPrev) {
       prevBtn = new IconButton(this, ICON_BTN_PREV, LCD_W - PageGroup::PAGE_GROUP_BACK_BTN_XO * 3, PAD_MEDIUM, [=]() {
@@ -2545,9 +2593,6 @@ class WidgetPage : public NavWindow, public LuaEventHandler
 
  protected:
   std::function<void()> backAction;
-  std::function<void()> menuAction;
-  std::function<void()> prevAction;
-  std::function<void()> nextAction;
   std::function<bool()> prevActive;
   std::function<bool()> nextActive;
   bool showPrev = false;
@@ -2563,7 +2608,6 @@ class WidgetPage : public NavWindow, public LuaEventHandler
 
   void onEvent(event_t evt) override
   {
-    LuaEventHandler::onLuaEvent(evt);
     parent->onEvent(evt);
   }
 
@@ -2692,7 +2736,10 @@ void LvglWidgetPage::build(lua_State *L)
       showBackButton, prevActionFunction.isFunc(), nextActionFunction.isFunc());
 
   window = page->getBody();
-  window->setScrollHandler([=](coord_t x, coord_t y) { scrolledFunction.pcallFuncWith2Int(L, 0, x, y); });
+  window->setScrollHandler([=](coord_t x, coord_t y) {
+    if (canCall(scrolledFunction))
+      scrolledFunction.pcallFuncWith2Int(L, 0, x, y);
+  });
   if (setFlex()) {
     lv_flex_align_t align1 = (align.flags & RIGHT) ? LV_FLEX_ALIGN_END : (align.flags & CENTERED) ? LV_FLEX_ALIGN_CENTER : LV_FLEX_ALIGN_START;
     lv_flex_align_t align2 = (align.flags & VCENTERED) ? LV_FLEX_ALIGN_CENTER : (align.flags & VBOTTOM) ? LV_FLEX_ALIGN_END : LV_FLEX_ALIGN_START;
@@ -2761,8 +2808,15 @@ void LvglWidgetDialog::build(lua_State *L)
   if (w == LV_SIZE_CONTENT) w = DIALOG_DEFAULT_WIDTH;
   if (h == LV_SIZE_CONTENT) h = DIALOG_DEFAULT_HEIGHT;
   auto dlg = new LvglDialog(title.txt, w, h,
-      [=]() { pcallSimpleFunc(L, closeFunction); clearRefs(L); },
-      [=]() { callRefs(L); });
+      [=]() {
+        pcallSimpleFunc(L, closeFunction);
+        clearRefs(L);
+      },
+      [=]() {
+        callRefs(L);
+        if (lvglManager->isDisabled())
+          close();
+      });
   dialog = dlg;
   window = dlg->getBody();
   window->setWidth(w);
@@ -2772,6 +2826,11 @@ void LvglWidgetDialog::build(lua_State *L)
 void LvglWidgetDialog::close()
 {
   dialog->onCancel();
+}
+
+lv_group_t* LvglWidgetDialog::getLvglGroup()
+{
+  return lv_group_get_default();
 }
 
 //-----------------------------------------------------------------------------
@@ -2806,6 +2865,11 @@ void LvglWidgetConfirmDialog::build(lua_State *L)
       [=]() { pcallSimpleFunc(L, cancelFunction); clearRefs(L); });
 }
 
+lv_group_t* LvglWidgetConfirmDialog::getLvglGroup()
+{
+  return lv_group_get_default();
+}
+
 //-----------------------------------------------------------------------------
 
 void LvglWidgetMessageDialog::parseParam(lua_State *L, const char *key)
@@ -2833,6 +2897,11 @@ void LvglWidgetMessageDialog::build(lua_State *L)
   window->onClosing([=]() {
     clearRefs(L);
   });
+}
+
+lv_group_t* LvglWidgetMessageDialog::getLvglGroup()
+{
+  return lv_group_get_default();
 }
 
 //-----------------------------------------------------------------------------
@@ -2889,21 +2958,23 @@ void LvglWidgetChoice::build(lua_State *L)
   if (filterFunction.isFunc())
     c->setAvailableHandler([=](int n) {
       bool rv = true;
-      int t = lua_gettop(L);
-      PROTECT_LUA()
-      {
-        if (filterFunction.pcallFuncWithInt(L, 1, n + 1)) {
-          rv = getLuaBool(L);
-        } else {
+      if (canCall(filterFunction)) {
+        int t = lua_gettop(L);
+        PROTECT_LUA()
+        {
+          if (filterFunction.pcallFuncWithInt(L, 1, n + 1)) {
+            rv = getLuaBool(L);
+          } else {
+            lvglManager->luaShowError();
+          }
+        }
+        else
+        {
           lvglManager->luaShowError();
         }
+        UNPROTECT_LUA();
+        lua_settop(L, t);
       }
-      else
-      {
-        lvglManager->luaShowError();
-      }
-      UNPROTECT_LUA();
-      lua_settop(L, t);
       return rv;
     });
 
@@ -2957,6 +3028,11 @@ void LvglWidgetMenu::build(lua_State *L)
   });
 
   window = menu;
+}
+
+lv_group_t* LvglWidgetMenu::getLvglGroup()
+{
+  return lv_group_get_default();
 }
 
 //-----------------------------------------------------------------------------

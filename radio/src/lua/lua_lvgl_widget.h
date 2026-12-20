@@ -285,10 +285,13 @@ class LvglWidgetObjectBase
   void update(lua_State *L);
 
   virtual Window *getWindow() const = 0;
+  virtual lv_group_t* getLvglGroup();
 
   static LvglWidgetObjectBase *checkLvgl(lua_State *L, int index, bool required = false);
 
   void clear();
+
+  bool canCall(LvglFuncRef funcRef);
 
  protected:
   int luaRef = LUA_REFNIL;
@@ -821,11 +824,15 @@ class LvglWidgetTextEdit : public LvglWidgetObject
   LvglParamFuncOrString txt;
   char value[MAX_TEXT_EDIT_LEN + 1];
   int maxLen = DEFAULT_TEXT_EDIT_LEN;
+  std::string placeholder = "---";
 
   LvglFuncRef setFunction;
+  LvglFuncRef enterFunction;
 
+  void callWithValue(lua_State *L, LvglFuncRef& func);
   void build(lua_State *L) override;
   void parseParam(lua_State *L, const char *key) override;
+  void refresh() override;
 };
 
 //-----------------------------------------------------------------------------
@@ -934,6 +941,8 @@ class LvglWidgetDialog : public LvglWidgetObject, public LvglTitleParam
   void clearRefs(lua_State *L) override;
   void close() override;
 
+  lv_group_t* getLvglGroup() override;
+
  protected:
   LvglDialog* dialog = nullptr;
 
@@ -952,6 +961,8 @@ class LvglWidgetConfirmDialog : public LvglWidgetObject, public LvglTitleParam, 
 
   void clearRefs(lua_State *L) override;
 
+  lv_group_t* getLvglGroup() override;
+
  protected:
   LvglFuncRef confirmFunction;
   LvglFuncRef cancelFunction;
@@ -968,6 +979,8 @@ class LvglWidgetMessageDialog : public LvglWidgetObject, public LvglTitleParam, 
   LvglWidgetMessageDialog() : LvglWidgetObject(LVGL_SIMPLEMETATABLE) {}
 
   void clearRefs(lua_State *L) override;
+
+  lv_group_t* getLvglGroup() override;
 
  protected:
   std::string details;
@@ -1015,6 +1028,8 @@ class LvglWidgetMenu : public LvglWidgetPicker, public LvglTitleParam, public Lv
   LvglWidgetMenu() : LvglWidgetPicker() {}
 
   void clearRefs(lua_State *L) override;
+
+  lv_group_t* getLvglGroup() override;
 
  protected:
   void build(lua_State *L) override;

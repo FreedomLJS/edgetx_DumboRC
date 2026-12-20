@@ -143,6 +143,10 @@ enum MenuModelSetupItems {
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_SYNCSTATUS,
 #endif
 #if defined(AFHDS3)
+  ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_PHY_MODE,
+  ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_REGION,
+  ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_OPTIONS,
+  ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_SENSORS,
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_MODE,
   ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_STATUS,
 #endif
@@ -390,7 +394,7 @@ inline uint8_t TIMER_ROW(uint8_t timer, uint8_t value)
 inline uint8_t EXTERNAL_MODULE_TYPE_ROW()
 {
   if (isModuleXJT(EXTERNAL_MODULE) || isModuleR9MNonAccess(EXTERNAL_MODULE) ||
-      isModuleDSM2(EXTERNAL_MODULE) || isModuleAFHDS3(EXTERNAL_MODULE) ||
+      isModuleDSM2(EXTERNAL_MODULE) ||
       isModuleSBUS(EXTERNAL_MODULE) || isModulePPM(EXTERNAL_MODULE))
     return 1;
   else
@@ -422,7 +426,11 @@ inline uint8_t EXTERNAL_MODULE_TYPE_ROW()
   #define TOPLCD_ROWS
 #endif
 
+#if defined(LUA)  // module options are a Lua tool
 #define IF_PXX2_MODULE(module, xxx)          (isModulePXX2(module) ? (uint8_t)(xxx) : HIDDEN_ROW)
+#else
+#define IF_PXX2_MODULE(module, xxx)      HIDDEN_ROW
+#endif
 #define IF_NOT_PXX2_MODULE(module, xxx)      (isModulePXX2(module) ? HIDDEN_ROW : (uint8_t)(xxx))
 #define IF_ACCESS_MODULE_RF(module, xxx)     (isModuleRFAccess(module) ? (uint8_t)(xxx) : HIDDEN_ROW)
 #define IF_NOT_ACCESS_MODULE_RF(module, xxx) (isModuleRFAccess(module) ? HIDDEN_ROW : (uint8_t)(xxx))
@@ -567,8 +575,11 @@ void menuModelSetup(event_t event)
       IF_MODULE_ARMED(EXTERNAL_MODULE, 0),              // ITEM_MODEL_SETUP_ARMING_MODE
       IF_MODULE_ARMED_TRIGGER(EXTERNAL_MODULE, 0),      // ITEM_MODEL_SETUP_ARMING_TRIGGER
       MULTIMODULE_TYPE_ROW(EXTERNAL_MODULE)             // ITEM_MODEL_SETUP_EXTERNAL_MODULE_PROTOCOL
-      MULTIMODULE_DSM_CLONED_RAW(EXTERNAL_MODULE),      // ITEM_MODEL_SETUP_EXTERNAL_MODULE_DSM_CLONED
+      MULTIMODULE_DSM_CLONED_RAW(EXTERNAL_MODULE)       // ITEM_MODEL_SETUP_EXTERNAL_MODULE_DSM_CLONED
       MULTIMODULE_STATUS_ROWS(EXTERNAL_MODULE)          // ITEM_MODEL_SETUP_EXTERNAL_MODULE_STATUS + ITEM_MODEL_SETUP_EXTERNAL_MODULE_SYNCSTATUS
+      AFHDS3_TYPE_ROWS(EXTERNAL_MODULE)                 // ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_PHY_MODE + ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_REGION
+      AFHDS3_OPTIONS_ROW(EXTERNAL_MODULE)               // ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_OPTIONS
+      AFHDS3_SENSORS_ROW(EXTERNAL_MODULE)               // ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_SENSORS
       AFHDS3_MODE_ROWS(EXTERNAL_MODULE)                 // ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_MODE + ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_STATUS
       DSMP_STATUS_ROWS(EXTERNAL_MODULE)                 // ITEM_MODEL_SETUP_EXTERNAL_MODULE_DSMP_STATUS + ITEM_MODEL_SETUP_EXTERNAL_MODULE_DSMP_ENABLE_AETR
       MODULE_CHANNELS_ROWS(EXTERNAL_MODULE),            // ITEM_MODEL_SETUP_EXTERNAL_MODULE_CHANNELS
@@ -1114,11 +1125,6 @@ void menuModelSetup(event_t event)
           lcdDrawTextAtIndex(lcdNextPos + 3, y, STR_DSM_PROTOCOLS, g_model.moduleData[EXTERNAL_MODULE].subType, menuHorizontalPosition==1 ? attr : 0);
         else if (isModuleR9MNonAccess(EXTERNAL_MODULE))
           lcdDrawTextAtIndex(lcdNextPos + 3, y, STR_R9M_REGION, g_model.moduleData[EXTERNAL_MODULE].subType, (menuHorizontalPosition==1 ? attr : 0));
-#if defined(AFHDS3)
-        else if (isModuleAFHDS3(EXTERNAL_MODULE)) {
-          lcdDrawTextAtIndex(lcdNextPos + 3, y, STR_AFHDS3_PROTOCOLS, g_model.moduleData[EXTERNAL_MODULE].subType, (menuHorizontalPosition==1 ? attr : 0));
-        }
-#endif
         if (attr && menuHorizontalPosition == 0) {
           if (s_editMode > 0) {
             g_model.moduleData[EXTERNAL_MODULE].type = MODULE_TYPE_NONE;
@@ -1181,13 +1187,6 @@ void menuModelSetup(event_t event)
                       MODULE_SUBTYPE_R9M_FCC, MODULE_SUBTYPE_R9M_LAST,
                       EE_MODEL);
                 }
-#if defined(AFHDS3)
-                else if (isModuleAFHDS3(EXTERNAL_MODULE)) {
-                  CHECK_INCDEC_MODELVAR(
-                      event, g_model.moduleData[EXTERNAL_MODULE].subType,
-                      AFHDS_SUBTYPE_FIRST, AFHDS_SUBTYPE_LAST);
-                }
-#endif
                 else {
                   g_model.moduleData[EXTERNAL_MODULE].subType = checkIncDec(
                       event, g_model.moduleData[EXTERNAL_MODULE].subType,
@@ -1468,8 +1467,7 @@ void menuModelSetup(event_t event)
       {
         uint8_t moduleIdx = CURRENT_MODULE_EDITED(k);
         ModuleData & moduleData = g_model.moduleData[moduleIdx];
-        lcdDrawTextIndented(y, STR_RACING_MODE);
-        moduleData.pxx2.racingMode = editCheckBox(moduleData.pxx2.racingMode, MODEL_SETUP_2ND_COLUMN, y, "", attr, event);
+        moduleData.pxx2.racingMode = editCheckBox(moduleData.pxx2.racingMode, MODEL_SETUP_2ND_COLUMN, y, STR_RACING_MODE, attr, event, INDENT_WIDTH);
         break;
       }
 
@@ -1723,11 +1721,11 @@ void menuModelSetup(event_t event)
          }
          else if (multi_proto == MODULE_SUBTYPE_MULTI_DSM2) {
            optionValue = optionValue & 0x01;
-           editCheckBox(optionValue, MODEL_SETUP_2ND_COLUMN, y, "", LEFT | attr, event);
+           editCheckBox(optionValue, MODEL_SETUP_2ND_COLUMN, y, nullptr, LEFT | attr, event);
          }
          else {
            if (min == 0 && max == 1)
-             editCheckBox(optionValue, MODEL_SETUP_2ND_COLUMN, y, "", LEFT | attr, event);
+             editCheckBox(optionValue, MODEL_SETUP_2ND_COLUMN, y, nullptr, LEFT | attr, event);
            else
              lcdDrawNumber(MODEL_SETUP_2ND_COLUMN, y, optionValue, LEFT | attr);
          }
@@ -1876,8 +1874,24 @@ void menuModelSetup(event_t event)
 #endif
 
 #if defined (AFHDS3)
+    case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_PHY_MODE:
+      editAfhds3PhyMode(MODEL_SETUP_2ND_COLUMN, y, EXTERNAL_MODULE, attr, event);
+      break;
+
+    case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_REGION:
+      editAfhds3Region(MODEL_SETUP_2ND_COLUMN, y, EXTERNAL_MODULE, attr, event);
+      break;
+
+    case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_OPTIONS:
+      editAfhds3Options(MODEL_SETUP_2ND_COLUMN, y, EXTERNAL_MODULE, attr, event);
+      break;
+
+    case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_SENSORS:
+      editAfhds3Sensors(MODEL_SETUP_2ND_COLUMN, y, EXTERNAL_MODULE, attr, event);
+      break;
+
     case ITEM_MODEL_SETUP_EXTERNAL_MODULE_AFHDS3_MODE:
-      lcdDrawTextIndented(y, STR_TYPE);
+      lcdDrawTextIndented(y, STR_TELEMETRY_TYPE);
       lcdDrawText(MODEL_SETUP_2ND_COLUMN, y,
           g_model.moduleData[EXTERNAL_MODULE].afhds3.telemetry ? STR_AFHDS3_ONE_TO_ONE_TELEMETRY : STR_AFHDS3_ONE_TO_MANY);
       break;
@@ -1940,8 +1954,7 @@ void menuModelSetup(event_t event)
         lcdDrawTextIndented(y, STR_OPTIONS);
         lcdDrawText(MODEL_SETUP_2ND_COLUMN, y, STR_SET, attr);
         if (event == EVT_KEY_BREAK(KEY_ENTER) && attr) {
-          g_moduleIdx = CURRENT_MODULE_EDITED(k);
-          pushMenu(menuModelModuleOptions);
+          runAccessTool(PXX2_TX_OPTIONS_SCRIPT);
         }
         break;
 
